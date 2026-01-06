@@ -4,8 +4,56 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>Connect With Us</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  
+  <!-- Firebase SDKs -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+    import {
+      getFirestore,
+      collection,
+      addDoc,
+      query,
+      where,
+      getDocs,
+      doc,
+      updateDoc,
+      orderBy,
+      serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 
+    // 🔐 YOUR FIREBASE CONFIG
+    const firebaseConfig = {
+      apiKey: "AIzaSyDStZ2fDS17nJJU27fkgh3Pysxmd4rOhXU",
+      authDomain: "customer-data-bdffd.firebaseapp.com",
+      projectId: "customer-data-bdffd",
+      storageBucket: "customer-data-bdffd.appspot.com",
+      messagingSenderId: "222743590850",
+      appId: "1:222743590850:web:6951f1490b5a6e67e6885b"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    // Export db and functions for use in other scripts
+    window.db = db;
+    window.firestore = {
+      collection,
+      addDoc,
+      query,
+      where,
+      getDocs,
+      doc,
+      updateDoc,
+      orderBy,
+      serverTimestamp
+    };
+  </script>
+  
   <style>
+    * {
+      box-sizing: border-box;
+    }
     body {
       margin: 0;
       font-family: 'Segoe UI', Tahoma, sans-serif;
@@ -15,8 +63,8 @@
       justify-content: center;
       min-height: 100vh;
       color: #333;
+      padding: 20px;
     }
-
     .card {
       background: #fff;
       width: 100%;
@@ -26,26 +74,38 @@
       text-align: center;
       box-shadow: 0 15px 40px rgba(0,0,0,0.25);
     }
-
-    .logo {
-      width: 90px;
-      height: 90px;
-      border-radius: 50%;
-      object-fit: cover;
-      margin-bottom: 10px;
-    }
-
     h1 {
       font-size: 1.4rem;
       margin-bottom: 5px;
     }
-
     p {
       font-size: 0.95rem;
       color: #666;
       margin-bottom: 20px;
     }
-
+    .form-group {
+      margin-bottom: 15px;
+      text-align: left;
+    }
+    label {
+      display: block;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: #333;
+      margin-bottom: 5px;
+    }
+    input {
+      width: 100%;
+      padding: 12px;
+      border: 2px solid #ddd;
+      border-radius: 8px;
+      font-size: 1rem;
+      transition: border-color 0.2s;
+    }
+    input:focus {
+      outline: none;
+      border-color: #2a5298;
+    }
     .btn {
       display: block;
       text-decoration: none;
@@ -56,63 +116,700 @@
       font-size: 1rem;
       font-weight: 600;
       transition: transform 0.2s, box-shadow 0.2s;
+      border: none;
+      cursor: pointer;
+      width: 100%;
+      position: relative;
     }
-
     .btn:hover {
       transform: translateY(-2px);
       box-shadow: 0 8px 20px rgba(0,0,0,0.2);
     }
-
+    .btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+      transform: none;
+    }
+    .next-btn {
+      background: linear-gradient(135deg, #1e3c72, #2a5298);
+    }
     .google {
       background: #fbbc05;
       color: #000;
     }
-
     .instagram {
       background: linear-gradient(45deg, #f58529, #dd2a7b, #8134af);
     }
-
     .youtube {
       background: #ff0000;
     }
-
+    .admin-btn {
+      background: #333;
+      font-size: 0.85rem;
+      padding: 10px;
+      margin-top: 15px;
+    }
+    .checkmark {
+      position: absolute;
+      right: 15px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 1.2rem;
+    }
+    .completed {
+      opacity: 0.8;
+    }
+    .progress-bar {
+      background: #e0e0e0;
+      border-radius: 10px;
+      height: 8px;
+      margin: 15px 0;
+      overflow: hidden;
+    }
+    .progress-fill {
+      background: linear-gradient(90deg, #4caf50, #8bc34a);
+      height: 100%;
+      transition: width 0.3s;
+    }
+    .voucher-status {
+      background: #f5f5f5;
+      padding: 15px;
+      border-radius: 8px;
+      margin: 15px 0;
+      font-size: 0.95rem;
+      line-height: 1.5;
+    }
+    .voucher-eligible {
+      background: #e8f5e9;
+      color: #2e7d32;
+      font-weight: 600;
+    }
     footer {
       margin-top: 20px;
       font-size: 0.8rem;
       color: #aaa;
     }
+    .hidden {
+      display: none;
+    }
+    .error {
+      color: #d32f2f;
+      font-size: 0.85rem;
+      margin-top: 5px;
+      text-align: left;
+    }
+    
+    /* Admin Page Styles */
+    .admin-page {
+      max-width: 900px;
+      width: 100%;
+      padding: 20px;
+    }
+    .admin-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .back-btn {
+      background: #666;
+      padding: 8px 16px;
+      font-size: 0.9rem;
+      width: auto;
+      display: inline-block;
+    }
+    .export-btn {
+      background: #4caf50;
+      padding: 8px 16px;
+      font-size: 0.9rem;
+      width: auto;
+      display: inline-block;
+    }
+    .import-btn {
+      background: #2196f3;
+      padding: 8px 16px;
+      font-size: 0.9rem;
+      width: auto;
+      display: inline-block;
+    }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 15px;
+      margin-bottom: 20px;
+    }
+    .stat-card {
+      background: #fff;
+      padding: 15px;
+      border-radius: 8px;
+      text-align: center;
+    }
+    .stat-number {
+      font-size: 2rem;
+      font-weight: bold;
+      color: #1e3c72;
+    }
+    .stat-label {
+      font-size: 0.85rem;
+      color: #666;
+      margin-top: 5px;
+    }
+    table {
+      width: 100%;
+      background: #fff;
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+    th, td {
+      padding: 12px;
+      text-align: left;
+      border-bottom: 1px solid #eee;
+      font-size: 0.9rem;
+    }
+    th {
+      background: #1e3c72;
+      color: #fff;
+      font-weight: 600;
+    }
+    tr:hover {
+      background: #f5f5f5;
+    }
+    .status-badge {
+      display: inline-block;
+      padding: 4px 8px;
+      border-radius: 4px;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+    .badge-complete {
+      background: #4caf50;
+      color: #fff;
+    }
+    .badge-partial {
+      background: #ff9800;
+      color: #fff;
+    }
+    .badge-none {
+      background: #e0e0e0;
+      color: #666;
+    }
+    .check-icon {
+      color: #4caf50;
+      font-weight: bold;
+    }
+    .cross-icon {
+      color: #d32f2f;
+    }
+    .file-input {
+      display: none;
+    }
+    .import-section {
+      background: #f5f5f5;
+      padding: 15px;
+      border-radius: 8px;
+      margin-bottom: 20px;
+    }
+    .import-section h3 {
+      margin-top: 0;
+      color: #1e3c72;
+      font-size: 1rem;
+    }
+    .import-section p {
+      font-size: 0.85rem;
+      color: #666;
+      margin-bottom: 10px;
+    }
+    .button-group {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
   </style>
 </head>
+
 <body>
+  <!-- Main Card -->
+  <div class="card" id="mainCard">
+    <div id="contactPage">
+      <h1>🎁 Get Your Gift Voucher!</h1>
+      <p>Connect with us on social media and unlock your reward</p>
+      
+      <form id="contactForm">
+        <div class="form-group">
+          <label for="name">Name</label>
+          <input type="text" id="name" placeholder="Enter your name" required />
+          <div class="error" id="nameError"></div>
+        </div>
+        
+        <div class="form-group">
+          <label for="phone">Phone Number</label>
+          <input type="tel" id="phone" placeholder="Enter your phone" required />
+          <div class="error" id="phoneError"></div>
+        </div>
+        
+        <button type="submit" class="btn next-btn">Next →</button>
+      </form>
+      
+      <button class="btn admin-btn" onclick="showAdminPage()">Admin Login</button>
+    </div>
 
-  <div class="card">
-    <!-- Optional logo -->
-    <!-- <img src="logo.png" class="logo" alt="Logo"> -->
+    <div id="socialPage" class="hidden">
+      <h1>Connect With Us</h1>
+      <p>🎯 Complete These Steps To Get Your Voucher</p>
+      <p>Follow us on social media</p>
+      
+      <a href="https://www.google.com/maps/place/Alankar+Engineering+Equipments+Pvt+Ltd/@19.8906527,75.3712984,17z/data=!4m8!3m7!1s0x3bdba30625a1cb53:0x1a652d39dd074a4b!8m2!3d19.8906477!4d75.3738733!9m1!1b1!16s%2Fg%2F1tfzvz2b?entry=ttu&g_ep=EgoyMDI2MDEwNC4wIKXMDSoASAFQAw%3D%3D" target="_blank" class="btn google" id="googleBtn" onclick="trackAction('google')">
+        ⭐ Leave Google Review
+        <span class="checkmark hidden" id="googleCheck">✓</span>
+      </a>
+      
+      <a href="https://www.instagram.com/alankar_engineering_equipments/?igsh=ZnNrNG96Y2s4amJ3#" target="_blank" class="btn instagram" id="instagramBtn" onclick="trackAction('instagram')">
+        📸 Follow on Instagram
+        <span class="checkmark hidden" id="instagramCheck">✓</span>
+      </a>
+      
+      <a href="https://youtube.com/@alankarengineeringcompany?si=A6TguIeplV72sQx9sub_confirmation=1" target="_blank" class="btn youtube" id="youtubeBtn" onclick="trackAction('youtube')">
+        🎬 Subscribe on YouTube
+        <span class="checkmark hidden" id="youtubeCheck">✓</span>
+      </a>
+      
+      <button class="btn next-btn" onclick="showThankYou()">Next →</button>
+    </div>
 
-    <h1>Alankar Engineering Equipments Pvt Ltd</h1>
-    <p>Follow us & share your experience</p>
-
-    <!-- Google Review -->
-    <a class="btn google" href="https://www.google.com/maps/place/Alankar+Engineering+Equipments+Pvt+Ltd/@19.8906527,75.3712984,17z/data=!4m8!3m7!1s0x3bdba30625a1cb53:0x1a652d39dd074a4b!8m2!3d19.8906477!4d75.3738733!9m1!1b1!16s%2Fg%2F1tfzvz2b?entry=ttu&g_ep=EgoyMDI2MDEwNC4wIKXMDSoASAFQAw%3D%3D" target="_blank">
-      ⭐ Rate Us on Google
-    </a>
-
-    <!-- Instagram -->
-    <a class="btn instagram" href="https://www.instagram.com/alankar_engineering_equipments/?igsh=ZnNrNG96Y2s4amJ3#" target="_blank">
-      📸 Follow on Instagram
-    </a>
-
-    <!-- YouTube -->
-    <a class="btn youtube" href="https://youtube.com/@alankarengineeringcompany?si=A6TguIeplV72sQx9" target="_blank">
-      ▶️ Subscribe on YouTube
-    </a>
-
-    <footer>
-      Thank you for supporting us 🙏
-    </footer>
+    <div id="thankYouPage" class="hidden">
+      <h1>🎉 Thank You!</h1>
+      <div class="voucher-status voucher-eligible">
+        <p><strong>Congratulations!</strong></p>
+        <p>Thank you for your support! 💙</p>
+        <p>You will receive your voucher soon.</p>
+        <p>Our team will contact you shortly.</p>
+      </div>
+      
+      <footer>
+        <p>Thank you for supporting Alankar Engineering! 💙</p>
+      </footer>
+    </div>
   </div>
 
+  <!-- Admin Page -->
+  <div class="card admin-page hidden" id="adminPage">
+    <div class="admin-header">
+      <h1>📊 Admin Dashboard</h1>
+      <button class="btn back-btn" onclick="hideAdminPage()">← Back</button>
+    </div>
+
+    <div class="stats">
+      <div class="stat-card">
+        <div class="stat-number" id="totalCustomers">0</div>
+        <div class="stat-label">Total Customers</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-number" id="eligibleCustomers">0</div>
+        <div class="stat-label">Voucher Eligible</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-number" id="completionRate">0%</div>
+        <div class="stat-label">Completion Rate</div>
+      </div>
+    </div>
+
+    <div class="import-section">
+      <h3>📥 Import/Export Data</h3>
+      <p>Import customer data from Excel or export current data</p>
+      <div class="button-group">
+        <label for="excelFile" class="btn import-btn">
+          📁 Import Excel
+        </label>
+        <input type="file" id="excelFile" class="file-input" accept=".xlsx,.xls" onchange="importExcel(event)" />
+        <button class="btn export-btn" onclick="exportToExcel()">📤 Export to Excel</button>
+      </div>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Phone</th>
+          <th>Google</th>
+          <th>Instagram</th>
+          <th>YouTube</th>
+          <th>Status</th>
+          <th>Date</th>
+        </tr>
+      </thead>
+      <tbody id="customerTableBody">
+        <tr>
+          <td colspan="7" style="text-align: center; color: #999;">Loading...</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <script>
+    let currentCustomerId = null;
+    let customerData = { google: false, instagram: false, youtube: false };
+
+    // 🔧 Helper: Normalize phone number
+    function normalizePhone(phone) {
+      return phone.replace(/\D/g, '').replace(/^91/, '');
+    }
+
+    // ✅ Validate phone
+    function validatePhone(phone) {
+      const normalized = normalizePhone(phone);
+      return normalized.length >= 10;
+    }
+
+    // 💾 Save customer to Firestore
+    async function saveCustomer(name, phone) {
+      try {
+        const norm = normalizePhone(phone);
+        const { collection, query, where, getDocs, addDoc, serverTimestamp } = window.firestore;
+
+        // Check if customer already exists
+        const q = query(
+          collection(window.db, "customers"),
+          where("normalizedPhone", "==", norm)
+        );
+        const snap = await getDocs(q);
+
+        if (!snap.empty) {
+          // Customer exists - load their data
+          const docData = snap.docs[0];
+          currentCustomerId = docData.id;
+          customerData = docData.data();
+          return true;
+        }
+
+        // New customer - create record
+        const ref = await addDoc(collection(window.db, "customers"), {
+          name,
+          phone,
+          normalizedPhone: norm,
+          google: false,
+          instagram: false,
+          youtube: false,
+          timestamp: serverTimestamp()
+        });
+
+        currentCustomerId = ref.id;
+        customerData = {
+          name,
+          phone,
+          normalizedPhone: norm,
+          google: false,
+          instagram: false,
+          youtube: false
+        };
+        return true;
+      } catch (error) {
+        console.error('Error saving customer:', error);
+        return false;
+      }
+    }
+
+    // ✅ Update customer action in Firestore
+    async function updateCustomerAction(action) {
+      if (!currentCustomerId) return;
+      
+      try {
+        const { doc, updateDoc, serverTimestamp } = window.firestore;
+        await updateDoc(doc(window.db, "customers", currentCustomerId), {
+          [action]: true,
+          lastUpdated: serverTimestamp()
+        });
+        customerData[action] = true;
+      } catch (error) {
+        console.error('Error updating action:', error);
+      }
+    }
+
+    // Track social media action
+    function trackAction(platform) {
+      setTimeout(() => {
+        updateCustomerAction(platform);
+        
+        // Update UI
+        const checkmark = document.getElementById(`${platform}Check`);
+        const button = document.getElementById(`${platform}Btn`);
+        
+        if (checkmark && button) {
+          checkmark.classList.remove('hidden');
+          button.classList.add('completed');
+        }
+      }, 500);
+    }
+
+    // Show thank you page
+    function showThankYou() {
+      document.getElementById('socialPage').classList.add('hidden');
+      document.getElementById('thankYouPage').classList.remove('hidden');
+    }
+
+    // Update progress bar and voucher status
+    function updateProgress() {
+      const completed = [customerData.google, customerData.instagram, customerData.youtube].filter(Boolean).length;
+      const percentage = (completed / 3) * 100;
+      
+      const progressFill = document.getElementById('progressFill');
+      const completedCount = document.getElementById('completedCount');
+      
+      if (progressFill) progressFill.style.width = percentage + '%';
+      if (completedCount) completedCount.textContent = completed;
+      
+      const statusDiv = document.getElementById('voucherStatus');
+      const statusText = document.getElementById('statusText');
+      
+      if (statusDiv && statusText) {
+        if (completed === 3) {
+          statusDiv.classList.add('voucher-eligible');
+          statusText.innerHTML = '🎉 <strong>Congratulations!</strong><br>Thank you for your support! You will receive your voucher soon.<br>Our team will contact you shortly. 💙';
+        } else {
+          statusDiv.classList.remove('voucher-eligible');
+          statusText.textContent = `Complete ${3 - completed} more action${3 - completed > 1 ? 's' : ''} to get your voucher!`;
+        }
+      }
+    }
+
+    // Handle form submission
+    document.getElementById('contactForm').addEventListener('submit', async function(e) {
+      e.preventDefault();
+      
+      document.getElementById('nameError').textContent = '';
+      document.getElementById('phoneError').textContent = '';
+      
+      const name = document.getElementById('name').value.trim();
+      const phone = document.getElementById('phone').value.trim();
+      
+      let isValid = true;
+      
+      if (!name || name.length < 2) {
+        document.getElementById('nameError').textContent = 'Please enter a valid name';
+        isValid = false;
+      }
+      
+      if (!phone) {
+        document.getElementById('phoneError').textContent = 'Please enter a phone number';
+        isValid = false;
+      } else if (!validatePhone(phone)) {
+        document.getElementById('phoneError').textContent = 'Please enter a valid phone number (10+ digits)';
+        isValid = false;
+      }
+      
+      if (!isValid) return;
+      
+      const saved = await saveCustomer(name, phone);
+      
+      if (saved) {
+        document.getElementById('contactPage').classList.add('hidden');
+        document.getElementById('socialPage').classList.remove('hidden');
+      } else {
+        alert('There was an error. Please try again.');
+      }
+    });
+
+    // Admin functions
+    function showAdminPage() {
+      // Prompt for password
+      const password = prompt('Enter Admin Password:');
+      
+      // Change this password to whatever you want
+      const ADMIN_PASSWORD = 'alankar2025';
+      
+      if (password === ADMIN_PASSWORD) {
+        document.getElementById('mainCard').classList.add('hidden');
+        document.getElementById('adminPage').classList.remove('hidden');
+        loadAdminData();
+      } else if (password !== null) {
+        // User entered a password but it was wrong
+        alert('❌ Incorrect password! Access denied.');
+      }
+      // If password is null, user clicked cancel - do nothing
+    }
+
+    function hideAdminPage() {
+      document.getElementById('adminPage').classList.add('hidden');
+      document.getElementById('mainCard').classList.remove('hidden');
+    }
+
+    // 📊 Load admin data from Firestore
+    async function loadAdminData() {
+      try {
+        const { collection, query, orderBy, getDocs } = window.firestore;
+        const q = query(collection(window.db, "customers"), orderBy("timestamp", "desc"));
+        const snap = await getDocs(q);
+
+        const tbody = document.getElementById('customerTableBody');
+        
+        if (snap.empty) {
+          tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; color: #999;">No customers yet. Import Excel or add new customers.</td></tr>';
+          document.getElementById('totalCustomers').textContent = '0';
+          document.getElementById('eligibleCustomers').textContent = '0';
+          document.getElementById('completionRate').textContent = '0%';
+          return;
+        }
+
+        let total = 0;
+        let eligible = 0;
+        let rows = '';
+
+        snap.forEach(docSnap => {
+          const customer = docSnap.data();
+          total++;
+          
+          const completed = [customer.google, customer.instagram, customer.youtube].filter(Boolean).length;
+          if (completed === 3) eligible++;
+
+          const statusBadge = completed === 3 ? 'badge-complete' : completed > 0 ? 'badge-partial' : 'badge-none';
+          const statusText = completed === 3 ? 'ELIGIBLE' : `${completed}/3`;
+          
+          // Handle timestamp - could be Firestore Timestamp or ISO string
+          let date = 'N/A';
+          if (customer.timestamp) {
+            if (customer.timestamp.toDate) {
+              date = customer.timestamp.toDate().toLocaleDateString();
+            } else if (typeof customer.timestamp === 'string') {
+              date = new Date(customer.timestamp).toLocaleDateString();
+            }
+          }
+
+          rows += `
+            <tr>
+              <td>${customer.name}</td>
+              <td>${customer.phone}</td>
+              <td class="${customer.google ? 'check-icon' : 'cross-icon'}">${customer.google ? '✓' : '✗'}</td>
+              <td class="${customer.instagram ? 'check-icon' : 'cross-icon'}">${customer.instagram ? '✓' : '✗'}</td>
+              <td class="${customer.youtube ? 'check-icon' : 'cross-icon'}">${customer.youtube ? '✓' : '✗'}</td>
+              <td><span class="status-badge ${statusBadge}">${statusText}</span></td>
+              <td>${date}</td>
+            </tr>
+          `;
+        });
+
+        tbody.innerHTML = rows;
+
+        const rate = total > 0 ? Math.round((eligible / total) * 100) : 0;
+        document.getElementById('totalCustomers').textContent = total;
+        document.getElementById('eligibleCustomers').textContent = eligible;
+        document.getElementById('completionRate').textContent = rate + '%';
+
+      } catch (error) {
+        console.error('Error loading admin data:', error);
+        document.getElementById('customerTableBody').innerHTML = 
+          '<tr><td colspan="7" style="text-align: center; color: #d32f2f;">Error loading data. Please try again.</td></tr>';
+      }
+    }
+
+    // Import Excel
+    async function importExcel(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      try {
+        const data = await file.arrayBuffer();
+        const workbook = XLSX.read(data);
+        const worksheet = workbook.Sheets[workbook.SheetNames[0]];
+        const jsonData = XLSX.utils.sheet_to_json(worksheet);
+
+        let imported = 0;
+        let skipped = 0;
+
+        const { collection, query, where, getDocs, addDoc, serverTimestamp } = window.firestore;
+
+        for (const row of jsonData) {
+          const name = row.Name || row.name || row.NAME;
+          const phone = row.Phone || row.phone || row.PHONE || row['Phone Number'] || row['phone number'];
+
+          if (name && phone && validatePhone(String(phone))) {
+            const norm = normalizePhone(String(phone));
+            
+            // Check if customer already exists
+            const q = query(
+              collection(window.db, "customers"),
+              where("normalizedPhone", "==", norm)
+            );
+            const snap = await getDocs(q);
+            
+            if (snap.empty) {
+              // Add new customer
+              await addDoc(collection(window.db, "customers"), {
+                name: String(name),
+                phone: String(phone),
+                normalizedPhone: norm,
+                google: false,
+                instagram: false,
+                youtube: false,
+                timestamp: serverTimestamp()
+              });
+              imported++;
+            } else {
+              skipped++;
+            }
+          }
+        }
+
+        alert(`Import complete!\nImported: ${imported}\nSkipped (already exists): ${skipped}`);
+        loadAdminData();
+      } catch (error) {
+        console.error('Import error:', error);
+        alert('Error importing file. Please ensure it has Name and Phone columns.');
+      }
+      
+      event.target.value = '';
+    }
+
+    // Export to Excel
+    async function exportToExcel() {
+      try {
+        const { collection, query, orderBy, getDocs } = window.firestore;
+        const q = query(collection(window.db, "customers"), orderBy("timestamp", "desc"));
+        const snap = await getDocs(q);
+        
+        if (snap.empty) {
+          alert('No data to export');
+          return;
+        }
+
+        const customers = [];
+        
+        snap.forEach(docSnap => {
+          const data = docSnap.data();
+          
+          // Handle timestamp
+          let dateStr = 'N/A';
+          if (data.timestamp) {
+            if (data.timestamp.toDate) {
+              dateStr = data.timestamp.toDate().toLocaleString();
+            } else if (typeof data.timestamp === 'string') {
+              dateStr = new Date(data.timestamp).toLocaleString();
+            }
+          }
+          
+          customers.push({
+            'Name': data.name,
+            'Phone': data.phone,
+            'Google Review': data.google ? 'YES' : 'NO',
+            'Instagram Follow': data.instagram ? 'YES' : 'NO',
+            'YouTube Subscribe': data.youtube ? 'YES' : 'NO',
+            'Voucher Eligible': (data.google && data.instagram && data.youtube) ? 'YES' : 'NO',
+            'Date': dateStr
+          });
+        });
+
+        const ws = XLSX.utils.json_to_sheet(customers);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, 'Customers');
+        
+        XLSX.writeFile(wb, `alankar-customers-${new Date().toISOString().split('T')[0]}.xlsx`);
+        
+      } catch (error) {
+        console.error('Error exporting Excel:', error);
+        alert('Error exporting data. Please try again.');
+      }
+    }
+  </script>
 </body>
 </html>
-
-
